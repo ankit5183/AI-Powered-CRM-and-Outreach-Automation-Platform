@@ -11,7 +11,7 @@ from automation.scrapers.registry import (
 FIXTURE_PATH = (
     Path(__file__).parent
     / "fixtures"
-    / "cutshort_jobs.html"
+    / "cutshort_sample.html"
 )
 
 
