@@ -1,260 +1,168 @@
 
-# automation/scrapers/cutshort.py
-
+import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin
 
+import requests
 from bs4 import BeautifulSoup
 
-from automation.scrapers.base import BaseScraper
+from automation.scrapers.base import (
+    BaseScraper,
+    RateLimitedError,
+    AccessDeniedError,
+    NetworkTimeoutError,
+)
+
+from automation.scrapers.registry import register_scraper
+
+logger = logging.getLogger(__name__)
 
 
 class CutshortScraper(BaseScraper):
 
-    SOURCE_NAME = "cutshort"
+    def fetch(self, url: str) -> str:
+        """Fetch HTML from Cutshort."""
 
-    # These selectors are initial candidates. Verify them against
-    # the actual publicly accessible Cutshort HTML.
-    CARD_SELECTORS = (
-        ".job-card",
-        "[data-testid='job-card']",
-        "article",
-    )
+        try:
+            response = requests.get(
+                url,
+                timeout=30,
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
 
-    TECH_KEYWORDS = (
-        "developer",
-        "engineer",
-        "software",
-        "frontend",
-        "front-end",
-        "backend",
-        "back-end",
-        "full stack",
-        "fullstack",
-        "python",
-        "java",
-        "javascript",
-        "react",
-        "node",
-        "data analyst",
-        "data scientist",
-        "data engineer",
-        "devops",
-        "qa engineer",
-        "automation tester",
-        "machine learning",
-        "artificial intelligence",
-        "cloud engineer",
-        "mobile developer",
-        "android",
-        "ios",
-        "cybersecurity",
-    )
+            if response.status_code == 429:
+                raise RateLimitedError("Rate limit reached")
 
-    JUNIOR_KEYWORDS = (
-        "fresher",
-        "junior",
-        "entry level",
-        "entry-level",
-        "graduate",
-        "trainee",
-        "associate",
-    )
+            if response.status_code == 403:
+                raise AccessDeniedError("Access denied")
 
-    EXPERIENCE_PATTERN = re.compile(
-        r"(\d+(?:\.\d+)?)\s*"
-        r"(?:-|to)\s*"
-        r"(\d+(?:\.\d+)?)\s*years?",
-        re.IGNORECASE,
-    )
+            response.raise_for_status()
+            return response.text
 
-    EXPERIENCE_SINGLE_PATTERN = re.compile(
-        r"(\d+(?:\.\d+)?)\s*\+?\s*years?",
-        re.IGNORECASE,
-    )
+        except requests.exceptions.Timeout as exc:
+            raise NetworkTimeoutError("Request timed out") from exc
+
+    def _get_text(self, element) -> str:
+        """Extract text and normalize whitespace."""
+
+        if element is None:
+            return ""
+
+        text = element.get_text(separator=" ", strip=True)
+
+        return re.sub(r"\s+", " ", text).strip()
+
+    @staticmethod
+    def extract_experience(
+        text: Optional[str],
+    ) -> Tuple[Optional[float], Optional[float]]:
+
+        if not text:
+            return None, None
+
+        text = text.lower()
+
+        match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:-|to)\s*"
+            r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?)",
+            text,
+        )
+
+        if match:
+            return float(match.group(1)), float(match.group(2))
+
+        match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?)"
+            r"(?:\s+of)?\s+experience",
+            text,
+        )
+
+        if match:
+            value = float(match.group(1))
+            return value, value
+
+        return None, None
 
     def parse(self, content: str) -> List[Dict[str, Any]]:
-        """
-        Parse public Cutshort job listing HTML into standardized records.
-        """
 
-        if not content:
+        if not content or not content.strip():
             return []
 
         soup = BeautifulSoup(content, "html.parser")
 
         jobs = []
 
-        cards = []
+        for card in soup.select(".job-card"):
 
-        for selector in self.CARD_SELECTORS:
-            cards = soup.select(selector)
-            if cards:
-                break
+            title = self._get_text(card.select_one("h2, h3"))
 
-        for card in cards:
+            if not title:
+                continue
 
-            job = self._parse_job_card(card)
+            # Exclude senior jobs
+            if re.search(
+                r"\b(senior|sr\.?|lead|principal|staff|director|head)\b",
+                title,
+                re.IGNORECASE,
+            ):
+                continue
 
-            if job is not None:
-                jobs.append(job)
+            # Exclude non-technical jobs
+            non_tech_keywords = [
+                "marketing",
+                "sales executive",
+                "business development",
+                "human resources",
+                "recruiter",
+                "accountant",
+                "customer support",
+            ]
+
+            if any(word in title.lower() for word in non_tech_keywords):
+                continue
+
+            organization_name = (
+                self._get_text(card.select_one(".company-name")) or None
+            )
+
+            description = (
+                self._get_text(card.select_one(".description")) or None
+            )
+
+            salary_text = (
+                self._get_text(card.select_one(".salary")) or None
+            )
+
+            location = (
+                self._get_text(card.select_one(".location")) or None
+            )
+
+            experience_min, experience_max = (
+                self.extract_experience(description)
+            )
+
+            link = card.select_one("a[href]")
+
+            source_url = (
+                urljoin(self.base_url, link["href"])
+                if link else None
+            )
+
+            jobs.append({
+                "organization_name": organization_name,
+                "title": title,
+                "description": description,
+                "experience_min": experience_min,
+                "experience_max": experience_max,
+                "salary_text": salary_text,
+                "location": location,
+                "source_url": source_url,
+                "source_name": "cutshort",
+            })
 
         return jobs
 
-    def _parse_job_card(
-        self,
-        card
-    ) -> Optional[Dict[str, Any]]:
 
-        title_element = card.select_one(
-            "h1, h2, h3, [data-testid='job-title']"
-        )
-
-        if not title_element:
-            return None
-
-        title = title_element.get_text(" ", strip=True)
-
-        if not title:
-            return None
-
-        description_element = card.select_one(
-            ".description, "
-            "[data-testid='job-description'], "
-            "[class*='description']"
-        )
-
-        company_element = card.select_one(
-            ".company-name, "
-            "[data-testid='company-name'], "
-            "[class*='company-name']"
-        )
-
-        location_element = card.select_one(
-            ".location, "
-            "[data-testid='location'], "
-            "[class*='location']"
-        )
-
-        salary_element = card.select_one(
-            ".salary, "
-            "[data-testid='salary'], "
-            "[class*='salary']"
-        )
-
-        link_element = card.select_one("a[href]")
-
-        description = self._get_text(description_element)
-        organization_name = self._get_text(company_element)
-        location = self._get_text(location_element)
-        salary_text = self._get_text(salary_element)
-
-        source_url = None
-
-        if link_element:
-            source_url = urljoin(
-                self.base_url,
-                link_element.get("href", "")
-            )
-
-        experience_min, experience_max = (
-            self.extract_experience(
-                f"{title} {description}"
-            )
-        )
-
-        if not self.is_junior_job(
-            title,
-            experience_max
-        ):
-            return None
-
-        return {
-            "organization_name": organization_name,
-            "title": title,
-            "description": description,
-            "experience_min": experience_min,
-            "experience_max": experience_max,
-            "salary_text": salary_text,
-            "location": location,
-            "source_url": source_url,
-            "source_name": self.SOURCE_NAME,
-        }
-
-    @staticmethod
-    def _get_text(element) -> Optional[str]:
-
-        if not element:
-            return None
-
-        value = element.get_text(" ", strip=True)
-
-        return value or None
-
-    @classmethod
-    def extract_experience(
-        cls,
-        text: str
-    ) -> Tuple[Optional[float], Optional[float]]:
-        """
-        Extract experience range from job title and description.
-
-        Examples:
-            0-2 years -> (0.0, 2.0)
-            1 to 3 years -> (1.0, 3.0)
-            2 years -> (2.0, 2.0)
-            Not specified -> (None, None)
-        """
-
-        if not text:
-            return None, None
-
-        match = cls.EXPERIENCE_PATTERN.search(text)
-
-        if match:
-            minimum = float(match.group(1))
-            maximum = float(match.group(2))
-
-            return minimum, maximum
-
-        match = cls.EXPERIENCE_SINGLE_PATTERN.search(text)
-
-        if match:
-            years = float(match.group(1))
-            return years, years
-
-        return None, None
-
-    @classmethod
-    def is_junior_job(
-        cls,
-        title: str,
-        experience_max: Optional[float]
-    ) -> bool:
-        """
-        Include relevant tech roles that are explicitly junior/fresher
-        or have a stated maximum experience of two years.
-        """
-
-        normalized_title = title.lower()
-
-        is_tech_job = any(
-            keyword in normalized_title
-            for keyword in cls.TECH_KEYWORDS
-        )
-
-        if not is_tech_job:
-            return False
-
-        explicitly_junior = any(
-            keyword in normalized_title
-            for keyword in cls.JUNIOR_KEYWORDS
-        )
-
-        experience_is_junior = (
-            experience_max is not None
-            and experience_max <= 2
-        )
-
-        return explicitly_junior or experience_is_junior
+# Register Cutshort scraper
+register_scraper("cutshort", CutshortScraper)
