@@ -3,6 +3,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin
+from automation.scrapers.normalizer import normalize_experience
 
 import requests
 from bs4 import BeautifulSoup
@@ -52,37 +53,7 @@ class CutshortScraper(BaseScraper):
         text = element.get_text(separator=" ", strip=True)
 
         return re.sub(r"\s+", " ", text).strip()
-
-    @staticmethod
-    def extract_experience(
-        text: Optional[str],
-    ) -> Tuple[Optional[float], Optional[float]]:
-
-        if not text:
-            return None, None
-
-        text = text.lower()
-
-        match = re.search(
-            r"(\d+(?:\.\d+)?)\s*(?:-|to)\s*"
-            r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?)",
-            text,
-        )
-
-        if match:
-            return float(match.group(1)), float(match.group(2))
-
-        match = re.search(
-            r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?)"
-            r"(?:\s+of)?\s+experience",
-            text,
-        )
-
-        if match:
-            value = float(match.group(1))
-            return value, value
-
-        return None, None
+        
 
     def parse(self, content: str) -> List[Dict[str, Any]]:
 
@@ -138,8 +109,9 @@ class CutshortScraper(BaseScraper):
                 self._get_text(card.select_one(".location")) or None
             )
 
+            experience = normalize_experience(description)
             experience_min, experience_max = (
-                self.extract_experience(description)
+            experience if experience is not None else (None, None)
             )
 
             link = card.select_one("a[href]")
