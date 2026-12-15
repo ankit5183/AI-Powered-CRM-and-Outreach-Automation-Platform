@@ -149,7 +149,7 @@ def test_missing_optional_fields():
 
 
 def test_cutshort_is_registered():
-     scraper_class = get_scraper_class(
+    scraper_class = get_scraper_class(
         "cutshort",
         conn=test_db_connection,
     )
