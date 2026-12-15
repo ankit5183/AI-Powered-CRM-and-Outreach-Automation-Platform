@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+from core.db import get_conn
 from automation.scrapers.normalizer import normalize_experience
 from automation.scrapers.sources.cutshort import CutshortScraper
 from automation.scrapers.registry import get_scraper_class
@@ -149,9 +150,10 @@ def test_missing_optional_fields():
 
 
 def test_cutshort_is_registered():
-    scraper_class = get_scraper_class(
+    with get_conn() as conn:
+        scraper_class = get_scraper_class(
         "cutshort",
         conn=test_db_connection,
-    )
+        )
 
-    assert scraper_class is CutshortScraper
+        assert scraper_class is CutshortScraper
