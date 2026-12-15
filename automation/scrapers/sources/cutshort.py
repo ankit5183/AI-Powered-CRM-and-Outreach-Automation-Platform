@@ -21,8 +21,9 @@ logger = logging.getLogger(__name__)
 
 
 class CutshortScraper(BaseScraper):
-
-    def fetch(self, url: str) -> str:
+    base_url = "https://cutshort.io"
+    
+    def fetch(self, base_url: str) -> str:
         """Fetch HTML from Cutshort."""
 
         try:
