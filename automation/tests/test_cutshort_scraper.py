@@ -1,12 +1,9 @@
 
 from pathlib import Path
 
+from automation.scrapers.normalizer import normalize_experience
 from automation.scrapers.sources.cutshort import CutshortScraper
-from automation.scrapers.registry import (
-    _SCRAPER_CLASS_MAP,
-    get_scraper_class,
-)
-
+from automation.scrapers.registry import get_scraper_class
 
 FIXTURE_PATH = (
     Path(__file__).parent
@@ -69,8 +66,8 @@ def test_fresher_job_is_included():
         if job["title"] == "Fresher Software Engineer"
     )
 
-    assert fresher_job["experience_min"] is None
-    assert fresher_job["experience_max"] is None
+    assert fresher_job["experience_min"] == 0
+    assert fresher_job["experience_max"] == 0
 
 
 def test_senior_jobs_are_excluded():
@@ -101,27 +98,27 @@ def test_non_tech_jobs_are_excluded():
 
 def test_extract_experience_range():
 
-    assert CutshortScraper.extract_experience(
+    assert CutshortScraper.normalize_experience(
         "Experience: 1-2 years"
     ) == (1.0, 2.0)
 
-    assert CutshortScraper.extract_experience(
+    assert CutshortScraper.normalize_experience(
         "Experience: 1 to 3 years"
     ) == (1.0, 3.0)
 
 
 def test_extract_single_experience():
 
-    assert CutshortScraper.extract_experience(
+    assert CutshortScraper.normalize_experience(
         "Requires 2 years experience"
     ) == (2.0, 2.0)
 
 
 def test_missing_experience():
 
-    assert CutshortScraper.extract_experience(
+    assert CutshortScraper.normalize_experience(
         "Fresh graduates welcome"
-    ) == (None, None)
+    ) == (0, 0)
 
 
 def test_empty_html():
@@ -152,12 +149,9 @@ def test_missing_optional_fields():
 
 
 def test_cutshort_is_registered():
-
-    assert "cutshort" in _SCRAPER_CLASS_MAP
-
-    assert (
-        get_scraper_class.__module__
-        == "automation.scrapers.registry"
+     scraper_class = get_scraper_class(
+        "cutshort",
+        conn=test_db_connection,
     )
 
-    assert _SCRAPER_CLASS_MAP["cutshort"] is CutshortScraper
+    assert scraper_class is CutshortScraper
