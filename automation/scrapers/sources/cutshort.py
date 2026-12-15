@@ -102,6 +102,11 @@ class CutshortScraper(BaseScraper):
                 self._get_text(card.select_one(".description")) or None
             )
 
+            experience = normalize_experience(description or "")
+            experience_min, experience_max = (
+            experience if experience is not None else (None, None)
+            )
+
             salary_text = (
                 self._get_text(card.select_one(".salary")) or None
             )
