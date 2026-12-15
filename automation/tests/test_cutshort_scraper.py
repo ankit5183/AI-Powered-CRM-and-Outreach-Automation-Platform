@@ -1,7 +1,7 @@
 
 from pathlib import Path
 
-from automation.scrapers.cutshort import CutshortScraper
+from automation.scrapers.sources.cutshort import CutshortScraper
 from automation.scrapers.registry import (
     _SCRAPER_CLASS_MAP,
     get_scraper_class,
