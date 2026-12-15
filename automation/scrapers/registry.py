@@ -25,6 +25,7 @@ Enforcement rules:
   - Scraper classes that have not yet been implemented raise NotImplementedError.
 """
 
+import importlib
 import logging
 import os
 from typing import Dict, List, Optional, Tuple, Type
@@ -61,6 +62,13 @@ class SourceConfigurationError(ValueError):
     Raised when a source key is unrecognised, disabled, or not approved
     for execution.  Subclasses ValueError so callers can catch it generically.
     """
+
+
+def _load_scraper_module(source_id: str) -> None:
+    """Import an implemented scraper module so it can self-register."""
+    module_name = _SCRAPER_MODULES.get(source_id)
+    if module_name and _SCRAPER_CLASS_MAP[source_id] is None:
+        importlib.import_module(module_name)
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +166,7 @@ def _validate_and_resolve(
             "are eligible for scraping."
         )
 
+    _load_scraper_module(key)
     scraper_cls = _SCRAPER_CLASS_MAP[key]
     if scraper_cls is None:
         raise NotImplementedError(
@@ -250,6 +259,9 @@ def load_registry_from_db(conn: psycopg.Connection) -> Dict[str, dict]:
     """
     db_sources = fetch_enabled_sources(conn)
     registry: Dict[str, dict] = {}
+
+    for source_id in _SCRAPER_MODULES:
+        _load_scraper_module(source_id)
 
     for source_id, scraper_cls in _SCRAPER_CLASS_MAP.items():
         # Exclude sources whose scraper class is not yet implemented.
@@ -393,3 +405,9 @@ def run_scraper(
     )
     instance = scraper_cls(source_id=key, base_url=base_url)
     return instance.run()
+
+
+# Register implemented source scrapers
+from automation.scrapers.sources.instahyre import InstahyreScraper  # noqa: E402
+
+register_scraper("instahyre", InstahyreScraper)
