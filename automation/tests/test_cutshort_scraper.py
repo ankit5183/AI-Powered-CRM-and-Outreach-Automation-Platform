@@ -153,7 +153,7 @@ def test_cutshort_is_registered():
     with get_conn() as conn:
         scraper_class = get_scraper_class(
         "cutshort",
-        conn=test_db_connection,
+        conn=conn,
         )
 
         assert scraper_class is CutshortScraper
