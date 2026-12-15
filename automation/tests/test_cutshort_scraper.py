@@ -17,7 +17,7 @@ def create_scraper():
 
     return CutshortScraper(
         source_id="cutshort",
-        base_url="https://cutshort.io/jobs"
+        base_url="https://cutshort.io"
     )
 
 
