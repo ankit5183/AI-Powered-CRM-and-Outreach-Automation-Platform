@@ -56,6 +56,10 @@ _SCRAPER_CLASS_MAP: Dict[str, Optional[Type[BaseScraper]]] = {
     "cutshort": None,      # BE-68 
 }
 
+_SCRAPER_MODULES = {
+    "cutshort": "automation.scrapers.sources.cutshort",
+}
+
 
 class SourceConfigurationError(ValueError):
     """
