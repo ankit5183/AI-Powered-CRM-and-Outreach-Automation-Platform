@@ -28,7 +28,7 @@ class CutshortScraper(BaseScraper):
 
         try:
             response = requests.get(
-                url,
+                base_url,
                 timeout=30,
                 headers={"User-Agent": "Mozilla/5.0"},
             )
