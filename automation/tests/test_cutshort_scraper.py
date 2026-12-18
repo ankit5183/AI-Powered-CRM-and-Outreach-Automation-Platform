@@ -135,12 +135,20 @@ def test_missing_optional_fields():
     assert jobs[0]["location"] is None
 
 
-def test_cutshort_is_registered():
-    mock_conn = MagicMock()
+def test_cutshort_is_registered(): mock_conn = MagicMock()
 
-    scraper_class = get_scraper_class(
-        "cutshort",
-        conn=mock_conn,
-    )
+mock_cursor = mock_conn.cursor.return_value
+mock_cursor.fetchone.return_value = (
+    "cutshort",
+    "Cutshort",
+    "https://cutshort.io/",
+    True,
+    "healthy",
+)
 
-    assert scraper_class is CutshortScraper
+scraper_class = get_scraper_class(
+    "cutshort",
+    conn=mock_conn,
+)
+
+assert scraper_class is CutshortScraper
