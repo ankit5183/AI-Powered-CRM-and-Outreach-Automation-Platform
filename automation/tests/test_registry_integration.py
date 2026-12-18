@@ -63,12 +63,14 @@ _SEED_ENABLED_ROWS: List[tuple] = [
     ("naukri",      "Naukri Freshers",             "https://www.naukri.com/fresher-jobs", True, "healthy"),
     ("startups",    "YCombinator Workatastartup",  "https://workatastartup.com",          True, "healthy"),
     ("workindia",   "WorkIndia",                   "https://www.workindia.in",             True, "healthy"),
+    ("timesjobs",   "TimesJobs",                   "https://www.timesjobs.com",           True, "healthy"),
+    ("instahyre",   "Instahyre",                   "https://www.instahyre.com",           True, "healthy"),
 ]
 
 # All source IDs present in the seed (enabled + disabled)
 _ALL_SEED_SOURCE_IDS = {
     "internshala", "naukri", "apna", "workindia",
-    "shine", "hackathons", "college_tpo", "startups", "hirist",
+    "shine", "hackathons", "college_tpo", "startups", "hirist", "timesjobs", "instahyre",
 }
 
 # Source IDs that are enabled=TRUE in the seed
@@ -288,7 +290,7 @@ class TestGetScraperClassWithSeedData:
         """
         for source_id in _ENABLED_SEED_SOURCE_IDS:
             conn = _seed_conn()
-            if source_id == "hirist":
+            if source_id in {"hirist", "timesjobs", "instahyre"}:
                 continue
             with pytest.raises(NotImplementedError, match="not been implemented yet"):
                 get_scraper_class(source_id, conn=conn)
