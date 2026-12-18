@@ -1,7 +1,7 @@
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
-from core.db import get_conn
 from automation.scrapers.normalizer import normalize_experience
 from automation.scrapers.sources.cutshort import CutshortScraper
 from automation.scrapers.registry import get_scraper_class
@@ -14,7 +14,6 @@ FIXTURE_PATH = (
 
 
 def create_scraper():
-
     return CutshortScraper(
         source_id="cutshort",
         base_url="https://cutshort.io"
@@ -22,11 +21,9 @@ def create_scraper():
 
 
 def test_parse_cutshort_jobs():
-
     scraper = create_scraper()
 
     content = FIXTURE_PATH.read_text(encoding="utf-8")
-
     jobs = scraper.parse(content)
 
     assert len(jobs) == 2
@@ -55,11 +52,9 @@ def test_parse_cutshort_jobs():
 
 
 def test_fresher_job_is_included():
-
     scraper = create_scraper()
 
     content = FIXTURE_PATH.read_text(encoding="utf-8")
-
     jobs = scraper.parse(content)
 
     fresher_job = next(
@@ -72,11 +67,9 @@ def test_fresher_job_is_included():
 
 
 def test_senior_jobs_are_excluded():
-
     scraper = create_scraper()
 
     content = FIXTURE_PATH.read_text(encoding="utf-8")
-
     jobs = scraper.parse(content)
 
     titles = [job["title"] for job in jobs]
@@ -85,11 +78,9 @@ def test_senior_jobs_are_excluded():
 
 
 def test_non_tech_jobs_are_excluded():
-
     scraper = create_scraper()
 
     content = FIXTURE_PATH.read_text(encoding="utf-8")
-
     jobs = scraper.parse(content)
 
     titles = [job["title"] for job in jobs]
@@ -98,39 +89,34 @@ def test_non_tech_jobs_are_excluded():
 
 
 def test_extract_experience_range():
-
-    assert CutshortScraper.normalize_experience(
+    assert normalize_experience(
         "Experience: 1-2 years"
     ) == (1.0, 2.0)
 
-    assert CutshortScraper.normalize_experience(
+    assert normalize_experience(
         "Experience: 1 to 3 years"
     ) == (1.0, 3.0)
 
 
 def test_extract_single_experience():
-
-    assert CutshortScraper.normalize_experience(
+    assert normalize_experience(
         "Requires 2 years experience"
     ) == (2.0, 2.0)
 
 
 def test_missing_experience():
-
-    assert CutshortScraper.normalize_experience(
+    assert normalize_experience(
         "Fresh graduates welcome"
     ) == (0, 0)
 
 
 def test_empty_html():
-
     scraper = create_scraper()
 
     assert scraper.parse("") == []
 
 
 def test_missing_optional_fields():
-
     scraper = create_scraper()
 
     html = """
@@ -150,10 +136,11 @@ def test_missing_optional_fields():
 
 
 def test_cutshort_is_registered():
-    with get_conn() as conn:
-        scraper_class = get_scraper_class(
-        "cutshort",
-        conn=conn,
-        )
+    mock_conn = MagicMock()
 
-        assert scraper_class is CutshortScraper
+    scraper_class = get_scraper_class(
+        "cutshort",
+        conn=mock_conn,
+    )
+
+    assert scraper_class is CutshortScraper
