@@ -23,7 +23,6 @@ def normalize_experience(raw_text: Optional[str],) -> Optional[Tuple[int, int]]:
 
     if (
         "fresher" in cleaned
-        or "fresh graduate" in cleaned
         or "no experience" in cleaned
         or re.fullmatch(r"0\s*(?:yrs?|years?)", cleaned)
     ):
