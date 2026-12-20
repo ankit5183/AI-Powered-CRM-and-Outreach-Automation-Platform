@@ -53,6 +53,7 @@ _SCRAPER_CLASS_MAP: Dict[str, Optional[Type[BaseScraper]]] = {
     "hackathons": None,    # BE-30
     "college_tpo": None,   # BE-31
     "startups": None,      # BE-32
+    "timesjobs": None,     # BE-72
     "instahyre": None,     # BE-70
     "hirist": None,        # BE-69
     "indeed_in": None,     # BE-74
@@ -60,7 +61,9 @@ _SCRAPER_CLASS_MAP: Dict[str, Optional[Type[BaseScraper]]] = {
 
 _SCRAPER_MODULES = {
     "hirist": "automation.scrapers.sources.hirist",
+    "timesjobs": "automation.scrapers.sources.timesjobs",
 }
+
 
 
 class SourceConfigurationError(ValueError):
