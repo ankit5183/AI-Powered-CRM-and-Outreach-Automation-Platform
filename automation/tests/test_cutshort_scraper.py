@@ -106,7 +106,7 @@ def test_extract_single_experience():
 
 def test_missing_experience():
     assert normalize_experience(
-        "Fresh graduates welcome"
+        "Fresher"
     ) == (0, 0)
 
 
