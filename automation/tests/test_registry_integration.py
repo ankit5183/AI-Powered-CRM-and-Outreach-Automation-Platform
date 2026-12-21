@@ -66,7 +66,7 @@ _SEED_ENABLED_ROWS: List[tuple] = [
     ("workindia",   "WorkIndia",                   "https://www.workindia.in",             True, "healthy"),
     ("timesjobs",   "TimesJobs",                   "https://www.timesjobs.com",           True, "healthy"),
     ("instahyre",   "Instahyre",                   "https://www.instahyre.com",           True, "healthy"),
-    ("cutshort",    "Cutshort",                    "https://cutshort.io/"                 True, "healthy"),
+    ("cutshort",    "Cutshort",                    "https://cutshort.io/",                 True, "healthy"),
 ]
 
 # All source IDs present in the seed (enabled + disabled)
