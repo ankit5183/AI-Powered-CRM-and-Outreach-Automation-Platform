@@ -14,6 +14,7 @@ Seed data reference (database/seeds/001_demo.sql):
     ('hackathons',  'Devpost & Unstop',          is_enabled=True,  status='healthy')
     ('college_tpo', 'TPO Public Directories',    is_enabled=True,  status='healthy')
     ('startups',    'YCombinator Workatastartup',is_enabled=True,  status='healthy')
+    ('cutshort',    'Cutshort',                  is_enabled=True,  status='healthy')
 
 Key contract being tested:
   - ``load_registry_from_db`` only returns sources that are approved, enabled,
@@ -65,12 +66,13 @@ _SEED_ENABLED_ROWS: List[tuple] = [
     ("workindia",   "WorkIndia",                   "https://www.workindia.in",             True, "healthy"),
     ("timesjobs",   "TimesJobs",                   "https://www.timesjobs.com",           True, "healthy"),
     ("instahyre",   "Instahyre",                   "https://www.instahyre.com",           True, "healthy"),
+    ("cutshort",    "Cutshort",                    "https://cutshort.io/"                 True, "healthy"),
 ]
 
 # All source IDs present in the seed (enabled + disabled)
 _ALL_SEED_SOURCE_IDS = {
     "internshala", "naukri", "apna", "workindia",
-    "shine", "hackathons", "college_tpo", "startups", "hirist", "timesjobs", "instahyre",
+    "shine", "hackathons", "college_tpo", "startups", "cutshort", "hirist", "timesjobs", "instahyre",
 }
 
 # Source IDs that are enabled=TRUE in the seed
