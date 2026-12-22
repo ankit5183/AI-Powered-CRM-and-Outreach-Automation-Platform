@@ -138,6 +138,11 @@ def test_cutshort_is_registered():
     mock_conn = MagicMock()
 
     mock_cursor = mock_conn.cursor.return_value
+
+    # Fix context manager behavior
+    mock_cursor.__enter__.return_value = mock_cursor
+    mock_cursor.__exit__.return_value = False
+
     mock_cursor.fetchall.return_value = [
         (
             "cutshort",
