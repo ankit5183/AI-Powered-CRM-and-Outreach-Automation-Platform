@@ -298,7 +298,7 @@ class TestGetScraperClassWithSeedData:
         """
         for source_id in _ENABLED_SEED_SOURCE_IDS:
             conn = _seed_conn()
-            if source_id in {"hirist", "timesjobs", "instahyre"}:
+            if source_id in {"hirist", "timesjobs", "cutshort", "instahyre"}:
                 continue
             with pytest.raises(NotImplementedError, match="not been implemented yet"):
                 get_scraper_class(source_id, conn=conn)
