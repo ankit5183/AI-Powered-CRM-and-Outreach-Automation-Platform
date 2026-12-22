@@ -7,14 +7,18 @@ No real database connection is required; all DB I/O is mocked.
 
 Seed data reference (database/seeds/001_demo.sql):
     ('internshala', 'Internshala',              is_enabled=True,  status='healthy')
-    ('naukri',      'Naukri Freshers',           is_enabled=True,  status='healthy')
-    ('apna',        'Apna Jobs',                 is_enabled=True,  status='healthy')
-    ('workindia',   'WorkIndia',                 is_enabled=True,  status='healthy')
-    ('shine',       'Shine Freshers',            is_enabled=False, status='healthy')  <- disabled
-    ('hackathons',  'Devpost & Unstop',          is_enabled=True,  status='healthy')
-    ('college_tpo', 'TPO Public Directories',    is_enabled=True,  status='healthy')
-    ('startups',    'YCombinator Workatastartup',is_enabled=True,  status='healthy')
-    ('cutshort',    'Cutshort',                  is_enabled=True,  status='healthy')
+    ('naukri',      'Naukri Freshers',          is_enabled=True,  status='healthy')
+    ('apna',        'Apna Jobs',                is_enabled=True,  status='healthy')
+    ('workindia',   'WorkIndia',                is_enabled=True,  status='healthy')
+    ('shine',       'Shine Freshers',           is_enabled=False, status='healthy')  <- disabled
+    ('hackathons',  'Devpost & Unstop',         is_enabled=True,  status='healthy')
+    ('college_tpo', 'TPO Public Directories',   is_enabled=True,  status='healthy')
+    ('startups',    'YCombinator Workatastartup',is_enabled=True, status='healthy')
+    ('hirist',      'Hirist',                   is_enabled=True,  status='healthy')
+    ('cutshort',    'Cutshort',                 is_enabled=True,  status='healthy')  
+    ('timesjobs',   'TimesJobs',                is_enabled=True,  status='healthy')
+    ('instahyre',   'Instahyre',                is_enabled=True,  status='healthy')
+    ('indeed_in',   'Indeed India',             is_enabled=False, status='healthy')  <- disabled pending ToS review
 
 Key contract being tested:
   - ``load_registry_from_db`` only returns sources that are approved, enabled,
@@ -54,7 +58,7 @@ from automation.scrapers.registry import (
 # ---------------------------------------------------------------------------
 
 # Mirror of 001_demo.sql sources rows — only the enabled ones (WHERE is_enabled = TRUE).
-# 'shine' is excluded because is_enabled=FALSE in the seed.
+# 'shine' and 'indeed_in' are excluded because is_enabled=FALSE in the seed.
 _SEED_ENABLED_ROWS: List[tuple] = [
     ("apna",        "Apna Jobs",                  "https://apna.co",                    True, "healthy"),
     ("college_tpo", "TPO Public Directories",      "https://colleges.example.edu",        True, "healthy"),
@@ -72,7 +76,7 @@ _SEED_ENABLED_ROWS: List[tuple] = [
 # All source IDs present in the seed (enabled + disabled)
 _ALL_SEED_SOURCE_IDS = {
     "internshala", "naukri", "apna", "workindia",
-    "shine", "hackathons", "college_tpo", "startups", "cutshort", "hirist", "timesjobs", "instahyre",
+    "shine", "hackathons", "college_tpo", "startups", "hirist", "cutshort", "timesjobs", "instahyre", "indeed_in",
 }
 
 # Source IDs that are enabled=TRUE in the seed
@@ -241,9 +245,9 @@ class TestLoadRegistryFromDbWithSeedData:
         finally:
             _SCRAPER_CLASS_MAP["naukri"] = original
 
-    def test_all_seven_enabled_seed_sources_can_appear_when_all_registered(self):
+    def test_all_enabled_seed_sources_can_appear_when_all_registered(self):
         """
-        If every scraper is registered, all 7 enabled seed sources appear.
+        If every scraper is registered, all enabled seed sources appear.
         """
         originals = dict(_SCRAPER_CLASS_MAP)
         try:
@@ -288,7 +292,9 @@ class TestGetScraperClassWithSeedData:
     def test_all_enabled_healthy_seed_sources_reach_not_implemented_error(self):
         """
         Enabled sources without a scraper implementation reach
-        NotImplementedError; Hirist is the implemented source.
+        NotImplementedError; skip implemented sources.
+        ('indeed_in' is disabled pending ToS review; add it here and to
+        _SEED_ENABLED_ROWS if enabled in 001_demo.sql.)
         """
         for source_id in _ENABLED_SEED_SOURCE_IDS:
             conn = _seed_conn()

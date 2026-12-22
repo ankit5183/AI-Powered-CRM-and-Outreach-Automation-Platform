@@ -53,7 +53,10 @@ _SCRAPER_CLASS_MAP: Dict[str, Optional[Type[BaseScraper]]] = {
     "hackathons": None,    # BE-30
     "college_tpo": None,   # BE-31
     "startups": None,      # BE-32
-    "cutshort": None,      # BE-68 
+    "timesjobs": None,     # BE-72
+    "instahyre": None,     # BE-70  
+    "hirist": None,        # BE-69
+    "indeed_in": None,     # BE-74
 }
 
 _SCRAPER_MODULES = {
@@ -414,5 +417,7 @@ def run_scraper(
 
 # Register implemented source scrapers
 from automation.scrapers.sources.instahyre import InstahyreScraper  # noqa: E402
+from automation.scrapers.sources.indeed_in import IndeedInScraper   # noqa: E402
 
 register_scraper("instahyre", InstahyreScraper)
+register_scraper("indeed_in", IndeedInScraper)
